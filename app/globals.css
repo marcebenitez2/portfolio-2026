@@ -1,26 +1,202 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-ground: #000000;
+  --color-ink: #fafafa;
+  --color-muted: #94a3b8;
+  --color-line: #1e293b;
+
+  /* Both glow colors come from the light under the name in the hero. */
+  --color-accent: #38bdf8;
+  --color-glow: #0ea5e9;
+  --color-glow-wide: #6366f1;
+
+  --color-bar-now: #0b4f7d;
+  --color-bar-now-hover: #0e6299;
+  --color-bar-past: #172136;
+  --color-bar-past-hover: #202d49;
+
+  --color-band: #060c17;
+  --color-band-cell: #121d31;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    color-scheme: dark;
+    /* Keeps anchored content clear of the sticky header. */
+    scroll-padding-top: 4.5rem;
+  }
+
+  body {
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  .wrap,
+  .section {
+    width: 100%;
+    max-width: 76rem;
+    margin-inline: auto;
+    padding-inline: clamp(1.25rem, 4vw, 3rem);
+  }
+
+  .section {
+    padding-block: clamp(4rem, 9vw, 7rem);
+  }
+
+  .section-title {
+    font-size: clamp(2rem, 4.8vw, 3.75rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.035em;
+    text-transform: uppercase;
+  }
+
+  .link {
+    text-decoration-line: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+    text-underline-offset: 0.25em;
+    transition: text-decoration-color 150ms;
+  }
+
+  .link:hover {
+    text-decoration-color: currentColor;
+  }
+
+  /* A wide indigo beam with a brighter blue core, each with a soft halo. */
+  .glow-line,
+  .glow-line::before,
+  .glow-line::after {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    translate: -50% 0;
+    height: 1px;
+  }
+
+  .glow-line {
+    width: 75%;
+    background: linear-gradient(
+      to right,
+      transparent,
+      var(--color-glow-wide),
+      transparent
+    );
+  }
+
+  .glow-line::before,
+  .glow-line::after {
+    content: "";
+    width: 34%;
+    background: linear-gradient(
+      to right,
+      transparent,
+      var(--color-glow),
+      transparent
+    );
+  }
+
+  .glow-line::before {
+    height: 6px;
+    filter: blur(4px);
+  }
+
+  .sparkles-fade {
+    mask-image: radial-gradient(170px 150px at top, #000 50%, transparent);
+  }
+
+  @media (min-width: 48rem) {
+    .sparkles-fade {
+      mask-image: radial-gradient(350px 200px at top, #000 20%, transparent);
+    }
+  }
+
+  .shimmer {
+    background: linear-gradient(110deg, #000103, 45%, #1e2631, 55%, #000103);
+    background-size: 200% 100%;
+  }
+
+  /* Marks the job the visitor picked on the timeline. */
+  .job-entry:target {
+    border-top-color: var(--color-accent);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .sparkles-fade {
+      animation: fade-in 1s ease-out backwards;
+    }
+
+    .shimmer {
+      animation: shimmer 2s linear infinite;
+    }
+
+    .scroll-hint {
+      animation: bob 1.5s ease-in-out infinite alternate;
+      --bob: 10px;
+    }
+
+    .scroll-hint-dot {
+      animation: bob 1.5s ease-in-out infinite alternate;
+      --bob: 12px;
+    }
+
+    /* Bars grow while the chart scrolls in and are complete once all of it is visible. */
+    @supports (animation-timeline: view()) {
+      .gantt {
+        view-timeline: --gantt;
+      }
+
+      .gantt-bar {
+        animation: gantt-grow linear both;
+        animation-timeline: --gantt;
+        animation-range: entry 25% entry 100%;
+      }
+    }
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes bob {
+  to {
+    transform: translateY(var(--bob));
+  }
+}
+
+@keyframes gantt-grow {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
 }

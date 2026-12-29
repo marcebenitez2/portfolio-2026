@@ -1,65 +1,105 @@
-import Image from "next/image";
+import { profile, skills } from "@/lib/cv";
+import { CareerGantt } from "./_components/career-gantt";
+import { Experience } from "./_components/experience";
+import { Hero } from "./_components/hero";
+import { Projects } from "./_components/projects";
+
+// Re-render once a day so the "today" marker of the timeline keeps moving.
+export const revalidate = 86400;
+
+const sections = [
+  { href: "#experiencia", label: "Experiencia" },
+  { href: "#proyectos", label: "Proyectos" },
+  { href: "#habilidades", label: "Habilidades" },
+  { href: "#contacto", label: "Contacto" },
+];
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <>
+      <Hero />
+
+      {/* Sits below the hero and sticks to the top once the visitor scrolls past it. */}
+      <header className="sticky top-0 z-10 border-b border-line bg-ground/85 backdrop-blur-md">
+        <div className="wrap flex h-14 items-center justify-between">
+          <a href="#inicio" className="hidden font-semibold sm:block">
+            {profile.name}
+          </a>
+          <nav aria-label="Secciones" className="max-sm:w-full">
+            <ul className="flex justify-between gap-x-3 text-[0.9375rem] text-muted sm:gap-x-7">
+              {sections.map(({ href, label }) => (
+                <li key={href}>
+                  <a
+                    href={href}
+                    className="block py-2 transition-colors hover:text-ink"
+                  >
+                    {label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+      </header>
+
+      <main>
+        <section id="perfil" className="wrap py-20 lg:py-28">
+          <p className="max-w-[46ch] text-pretty text-[clamp(1.25rem,2.3vw,1.75rem)] font-light leading-[1.45] tracking-[-0.01em]">
+            {profile.intro}
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+          <div className="mt-14 lg:mt-20">
+            <CareerGantt now={new Date()} />
+          </div>
+        </section>
+
+        <Experience />
+        <Projects />
+
+        <section id="habilidades" className="section">
+          <h2 className="section-title">Habilidades</h2>
+          <dl className="mt-10 grid gap-x-10 lg:mt-14 lg:grid-cols-2">
+            {skills.map(({ group, items }) => (
+              <div
+                key={group}
+                className="grid gap-x-6 gap-y-1 border-t border-line py-4 sm:grid-cols-[11rem_1fr]"
+              >
+                <dt className="text-muted">{group}</dt>
+                <dd>{items}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
       </main>
-    </div>
+
+      <footer id="contacto" className="border-t border-line">
+        <div className="section">
+          <h2 className="max-w-[24ch] text-balance text-[clamp(1.875rem,4.4vw,3.25rem)] font-light leading-[1.12] tracking-[-0.025em]">
+            {profile.goal}
+          </h2>
+          <ul className="mt-10 flex flex-col gap-x-8 gap-y-2 text-lg sm:flex-row sm:flex-wrap">
+            <li>
+              <a href={`mailto:${profile.email}`} className="link text-accent">
+                {profile.email}
+              </a>
+            </li>
+            <li>
+              <a href={profile.linkedin} className="link">
+                LinkedIn
+              </a>
+            </li>
+            <li>
+              <a href={profile.github} className="link">
+                GitHub
+              </a>
+            </li>
+            <li>
+              <a href={profile.cvPath} download className="link">
+                Descargar CV
+              </a>
+            </li>
+          </ul>
+        </div>
+      </footer>
+    </>
   );
 }
