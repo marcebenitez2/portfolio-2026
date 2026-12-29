@@ -1,7 +1,5 @@
 // Single source of truth for the site copy. Mirrors public/marcelo-benitez-cv.pdf.
 
-export type YearMonth = { year: number; month: number };
-
 export type Job = {
   id: string;
   company: string;
@@ -10,9 +8,6 @@ export type Job = {
   role: string;
   place: string;
   period: string;
-  start: YearMonth;
-  /** Last month worked, inclusive. `null` means the job is ongoing. */
-  end: YearMonth | null;
   summary: string;
   highlights: string[];
 };
@@ -40,8 +35,6 @@ export const jobs: Job[] = [
     role: "Desarrollador Full Stack",
     place: "España, remoto",
     period: "Enero 2025 – Presente",
-    start: { year: 2025, month: 1 },
-    end: null,
     summary:
       "Eureka Cloud es un ERP para empresas instaladoras y constructoras, con usuarios en varios países. Hago evolucionar su núcleo en AngularJS y LoopBack, le sumo módulos nuevos y me muevo entre frontend, API y lógica de negocio según lo que pida el sprint.",
     highlights: [
@@ -62,8 +55,6 @@ export const jobs: Job[] = [
     role: "Tech Lead y Desarrollador Full Stack",
     place: "Rosario, Argentina",
     period: "2024 – Presente",
-    start: { year: 2024, month: 1 },
-    end: null,
     summary:
       "Cofundé Lumarsoft, un equipo de 3 desarrolladores con 6 sistemas en producción. Llevo el liderazgo técnico: defino la arquitectura, elijo el stack, desarrollo junto al equipo y pongo los proyectos en producción.",
     highlights: [
@@ -79,8 +70,6 @@ export const jobs: Job[] = [
     role: "Desarrollador Frontend",
     place: "Ecuador, remoto",
     period: "2023",
-    start: { year: 2023, month: 1 },
-    end: { year: 2023, month: 12 },
     summary:
       "Soluciones de e-commerce para una empresa ecuatoriana. Trabajo principalmente de interfaz, con JavaScript y React.",
     highlights: [
@@ -95,8 +84,6 @@ export const jobs: Job[] = [
     role: "Desarrollador de Sistemas",
     place: "Rosario, Argentina",
     period: "2022",
-    start: { year: 2022, month: 1 },
-    end: { year: 2022, month: 12 },
     summary:
       "Mi primera experiencia profesional: mantenimiento y mejora de sistemas internos, con mucho trabajo sobre bases de datos SQL.",
     highlights: [
@@ -142,7 +129,7 @@ export const skills: { group: string; items: string }[] = [
   {
     group: "Idiomas",
     items:
-      "Español nativo. Inglés B1: lectura técnica fluida, comunicación básica",
+      "Español nativo. Inglés B1: lectura técnica fluida, comunicación básica",
   },
   {
     group: "Educación",

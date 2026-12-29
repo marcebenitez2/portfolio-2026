@@ -1,202 +1,1189 @@
 @import "tailwindcss";
 
+/*
+ * Dark and light themes take turns, each with its own color (lib/palette.ts).
+ *
+ * With motion on, a WebGL canvas behind the page paints the colors, and all the
+ * text is white with `mix-blend-mode: difference`, so it always shows the exact
+ * opposite of whatever is underneath. With motion off there is no canvas: the page
+ * is a document with flat colors and stills of the 3D figures, all in one block at
+ * the end of this file.
+ */
+
 @theme {
-  --color-ground: #000000;
-  --color-ink: #fafafa;
-  --color-muted: #94a3b8;
-  --color-line: #1e293b;
-
-  /* Both glow colors come from the light under the name in the hero. */
-  --color-accent: #38bdf8;
-  --color-glow: #0ea5e9;
-  --color-glow-wide: #6366f1;
-
-  --color-bar-now: #0b4f7d;
-  --color-bar-now-hover: #0e6299;
-  --color-bar-past: #172136;
-  --color-bar-past-hover: #202d49;
-
-  --color-band: #060c17;
-  --color-band-cell: #121d31;
+  --font-sans: var(--font-archivo), system-ui, sans-serif;
 }
 
-@theme inline {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+@custom-variant animated (&:where([data-motion="on"], [data-motion="on"] *));
+/* Small phones, and anything as low as a phone on its side. */
+@custom-variant short {
+  @media (max-width: 47.99rem) and (max-height: 46rem),
+    (max-height: 35.99rem) and (min-aspect-ratio: 4/3) {
+    @slot;
+  }
 }
 
 @layer base {
   html {
-    color-scheme: dark;
-    /* Keeps anchored content clear of the sticky header. */
-    scroll-padding-top: 4.5rem;
+    /* Margin between the text and the sides of the screen. */
+    --side: clamp(1.25rem, 6vw, 6rem);
+    background: #0b0b14;
+    scroll-behavior: smooth;
+  }
+
+  html[data-motion="off"] {
+    scroll-behavior: auto;
   }
 
   body {
-    background: var(--color-ground);
-    color: var(--color-ink);
+    color: #fff;
     font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+    /* Lets `main` blend with the canvas, which is its sibling. */
+    isolation: isolate;
+    overflow-x: clip;
+  }
+
+  main {
+    position: relative;
+    z-index: 1;
+    overflow-x: clip;
+  }
+
+  [data-motion="on"] main {
+    pointer-events: none;
+  }
+
+  /* Until the canvas paints its first frame, the sections keep flat colors. */
+  [data-ready] main {
+    mix-blend-mode: difference;
+  }
+
+  [data-motion="on"] main :is(a, button) {
+    pointer-events: auto;
+  }
+
+  [data-motion="on"] main [data-gone] :is(a, button),
+  [data-motion="on"] main [data-gone]:is(a, button) {
+    pointer-events: none;
+  }
+
+  [data-theme] {
+    background: var(--bg);
+    color: var(--fg);
+  }
+
+  [data-ready] main [data-theme] {
+    background: none;
+    color: inherit;
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid currentColor;
     outline-offset: 4px;
     border-radius: 2px;
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    html {
-      scroll-behavior: smooth;
-    }
+  ::selection {
+    background: #fff;
+    color: #000;
+  }
+
+  [data-motion="off"] [data-theme] ::selection {
+    background: var(--fg);
+    color: var(--bg);
+  }
+}
+
+@utility header-over-text {
+  mix-blend-mode: normal;
+
+  & > a {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  & .menu-button {
+    margin-right: -0.75rem;
+    border-radius: 99px;
+    padding-inline: 0.875rem;
+    background: #0b0b14;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.4);
   }
 }
 
 @layer components {
-  .wrap,
-  .section {
+  /* ---------------------------------------------------------------- Scenes */
+
+  .stage-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
     width: 100%;
-    max-width: 76rem;
-    margin-inline: auto;
-    padding-inline: clamp(1.25rem, 4vw, 3rem);
+    height: 100lvh;
   }
 
-  .section {
-    padding-block: clamp(4rem, 9vw, 7rem);
+  .scene {
+    position: relative;
   }
 
-  .section-title {
-    font-size: clamp(2rem, 4.8vw, 3.75rem);
-    font-weight: 800;
-    line-height: 1;
-    letter-spacing: -0.035em;
-    text-transform: uppercase;
+  .stage {
+    position: relative;
+    min-height: 100svh;
+    padding-inline: var(--side);
+    padding-block: 6rem;
+  }
+
+  /* Places that take the focus from code, never with Tab. */
+  [tabindex="-1"]:focus {
+    outline: none;
+  }
+
+  /* Where links to a section land. */
+  .rest {
+    position: absolute;
+    top: 0;
+  }
+
+  [data-motion="on"] {
+    .rest {
+      top: calc(var(--rest, 0) * 100svh);
+    }
+
+    .scene:not(.scene-career) {
+      height: calc(var(--length) * 100svh);
+    }
+
+    /* `:where` lets the padding of `.split` win. */
+    :where(.scene:not(.scene-career)) > .stage {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      min-height: 0;
+      padding-block: 0;
+      overflow: clip;
+    }
+
+    /* Each scene starts exactly where the previous one lets go of the screen. */
+    .scene:not(.scene-career) + .scene:not(.scene-career) {
+      margin-top: -100svh;
+    }
+  }
+
+  .scene-title {
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  [data-motion="on"] .scene-title {
+    position: absolute;
+    z-index: 1;
+    top: min(5.25rem, 10.5svh);
+    left: var(--side);
+  }
+
+  /* Text on one side, the cable's figure on the other (above it on phones). */
+  .split {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  [data-motion="on"] .split {
+    justify-content: flex-end;
+    padding-bottom: clamp(1.25rem, 3.5svh, 3rem);
+  }
+
+  .split-text {
+    max-width: 44rem;
+  }
+
+  @media (min-width: 64rem) and (orientation: landscape),
+    (max-height: 35.99rem) and (min-aspect-ratio: 4/3) {
+    [data-motion="on"] .split {
+      justify-content: center;
+      padding-bottom: 0;
+    }
+
+    [data-motion="on"] .split-text {
+      width: 44%;
+      max-width: none;
+    }
+
+    [data-motion="on"] .split[data-side="right"] .split-text {
+      margin-left: 56%;
+    }
+  }
+
+  /* Short phones: keep the figure and the text from meeting. */
+  @media (max-width: 47.99rem) and (max-height: 46rem) {
+    [data-motion="on"] .split .scene-title {
+      display: none;
+    }
+
+    [data-motion="on"] .split .project-name {
+      font-size: 2.375rem;
+    }
+  }
+
+  .soft {
+    opacity: 0.85;
   }
 
   .link {
-    text-decoration-line: underline;
-    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
-    text-underline-offset: 0.25em;
-    transition: text-decoration-color 150ms;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+    transition: text-decoration-thickness 0.15s;
   }
 
   .link:hover {
-    text-decoration-color: currentColor;
+    text-decoration-thickness: 3px;
   }
 
-  /* A wide indigo beam with a brighter blue core, each with a soft halo. */
-  .glow-line,
-  .glow-line::before,
-  .glow-line::after {
-    position: absolute;
-    top: 0;
-    left: 50%;
-    translate: -50% 0;
-    height: 1px;
-  }
+  /* ----------------------------------------- Effects driven by the scroll */
 
-  .glow-line {
-    width: 75%;
-    background: linear-gradient(
-      to right,
-      transparent,
-      var(--color-glow-wide),
-      transparent
-    );
-  }
-
-  .glow-line::before,
-  .glow-line::after {
-    content: "";
-    width: 34%;
-    background: linear-gradient(
-      to right,
-      transparent,
-      var(--color-glow),
-      transparent
-    );
-  }
-
-  .glow-line::before {
-    height: 6px;
-    filter: blur(4px);
-  }
-
-  .sparkles-fade {
-    mask-image: radial-gradient(170px 150px at top, #000 50%, transparent);
-  }
-
-  @media (min-width: 48rem) {
-    .sparkles-fade {
-      mask-image: radial-gradient(350px 200px at top, #000 20%, transparent);
+  /*
+   * `--in` and `--out` go from 0 to 1 as an element arrives and leaves. They are
+   * written by lib/stage/score.ts; the defaults are "arrived and staying".
+   */
+  [data-motion="on"] {
+    .fx {
+      opacity: calc(var(--in, 1) * (1 - var(--out, 0)));
     }
+
+    .fx-rise {
+      translate: 0
+        calc((1 - var(--in, 1)) * 14svh - var(--out, 0) * 14svh);
+    }
+  }
+
+  .letters {
+    display: inline;
+  }
+
+  .letter {
+    display: inline-block;
+  }
+
+  /* Letters swing in one after the other like split-flap displays. */
+  [data-motion="on"] .letter {
+    --step: 0.09;
+    --k: clamp(
+      0,
+      var(--in, 1) * (1 + var(--count) * var(--step)) - var(--i) * var(--step),
+      1
+    );
+    --o: clamp(
+      0,
+      var(--out, 0) * (1 + var(--count) * var(--step)) - var(--i) * var(--step),
+      1
+    );
+    opacity: calc(var(--k) * 6 * (1 - var(--o)));
+    transform-origin: 50% 100%;
+    transform: perspective(40rem)
+      translateY(calc((1 - var(--k)) * 0.5em - var(--o) * 0.6em))
+      rotateX(calc((1 - var(--k)) * -105deg + var(--o) * 105deg))
+      rotateZ(calc((1 - var(--k)) * 14deg));
+  }
+
+  /* The intro arrives as loose words that find their place in the sentence. */
+  .word,
+  .full-stop {
+    display: inline-block;
+  }
+
+  [data-motion="on"] .words {
+    --step: 0.06;
+    opacity: calc(1 - var(--out, 0));
+  }
+
+  [data-motion="on"] .word {
+    --k: clamp(
+      0,
+      var(--in, 1) * (1 + var(--count) * var(--step)) - var(--i) * var(--step),
+      1
+    );
+    --far: calc(1 - var(--k));
+    opacity: calc(var(--k) * 2.5);
+    transform: translate(
+        calc(var(--dx) * var(--far) * 34vw),
+        calc(var(--dy) * var(--far) * 38svh)
+      )
+      rotate(calc(var(--dx) * var(--far) * 170deg))
+      scale(calc(1 + var(--far) * 1.6));
+  }
+
+  /* ------------------------------------------------------------------ Hero */
+
+  .hero-block {
+    --name: min(17.3vw, 31svh);
+    width: fit-content;
+  }
+
+  .hero-name {
+    font-size: var(--name);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .hero-name > span {
+    display: block;
+    line-height: 0.8;
+  }
+
+  /* Both lines share one width. */
+  .hero-name > span + span {
+    font-size: 1.142em;
+  }
+
+  /* The solid letters take over; the text stays for readers and search engines. */
+  [data-ready] .hero-name {
+    opacity: 0;
   }
 
   .shimmer {
-    background: linear-gradient(110deg, #000103, 45%, #1e2631, 55%, #000103);
-    background-size: 200% 100%;
+    display: inline-flex;
+    height: 3.25rem;
+    align-items: center;
+    border: 1px solid #6b6b6b;
+    border-radius: 0.375rem;
+    padding-inline: 1.75rem;
+    font-weight: 500;
+    background: linear-gradient(
+      110deg,
+      transparent 45%,
+      rgb(255 255 255 / 0.25) 55%,
+      transparent 65%
+    );
+    background-size: 220% 100%;
   }
 
-  /* Marks the job the visitor picked on the timeline. */
-  .job-entry:target {
-    border-top-color: var(--color-accent);
+  [data-motion="on"] .shimmer {
+    animation: shimmer 2.6s linear infinite;
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .sparkles-fade {
-      animation: fade-in 1s ease-out backwards;
+  .scroll-hint {
+    position: absolute;
+    bottom: 1.75rem;
+    left: 50%;
+    display: flex;
+    width: 1.5rem;
+    height: 2.5rem;
+    justify-content: center;
+    border: 2px solid #fff;
+    border-radius: 99px;
+    padding: 0.25rem;
+    translate: -50% 0;
+  }
+
+  .scroll-hint > span {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 99px;
+    background: #fff;
+  }
+
+  [data-motion="on"] .scroll-hint > span {
+    animation: bob 1.8s ease-in-out infinite;
+  }
+
+  @media (max-height: 40rem) {
+    .scroll-hint {
+      display: none;
+    }
+  }
+
+  /* ---------------------------------------------------------------- Career */
+
+  .career-stage {
+    --gutter: 3.75rem;
+    padding: 0;
+  }
+
+  @media (min-width: 40rem) {
+    .career-stage {
+      --gutter: 6.5rem;
+    }
+  }
+
+  .job {
+    display: grid;
+    gap: 2rem;
+    padding: 7rem var(--side) 6rem;
+  }
+
+  /* Room for the cable, which runs down the left edge. */
+  [data-motion="on"] .job {
+    padding-left: var(--gutter);
+  }
+
+  .career-stage > .scene-title {
+    position: absolute;
+    top: 5.25rem;
+    left: var(--side);
+    /* Scrolls along with the first job here, so it does not need to fade. */
+    opacity: 1;
+  }
+
+  [data-motion="on"] .career-stage > .scene-title {
+    left: var(--gutter);
+  }
+
+  .job-name {
+    display: grid;
+    font-size: clamp(2.75rem, 7.4vw, 6.75rem);
+    font-weight: 800;
+    line-height: 0.9;
+    letter-spacing: -0.03em;
+    text-transform: uppercase;
+  }
+
+  .job-highlights {
+    display: grid;
+    gap: 1.25rem;
+    align-content: center;
+  }
+
+  [data-motion="on"] .job-highlights > li {
+    --k: clamp(0, var(--in, 1) * 1.9 - var(--i) * 0.11, 1);
+    opacity: calc(var(--k) * (1 - var(--out, 0)));
+    translate: calc((1 - var(--k)) * 3rem) 0;
+  }
+
+  [data-motion="on"] .job-intro {
+    opacity: calc(var(--in, 1) * (1 - var(--out, 0)));
+  }
+
+  /* Wide and tall enough: the years go by sideways. */
+  @media (min-width: 64rem) and (min-height: 36rem) and (orientation: landscape) {
+    [data-motion="on"] {
+      .scene-career {
+        height: calc(100svh * 1.65 + var(--travel, 200vw));
+        margin-top: -100svh;
+      }
+
+      .scene-career + .scene {
+        margin-top: -100svh;
+      }
+
+      .scene-career > .rest {
+        --rest: 0.3;
+      }
+
+      .career-stage {
+        position: sticky;
+        top: 0;
+        height: 100svh;
+        overflow: clip;
+      }
+
+      .career-stage > .scene-title {
+        top: min(5.25rem, 10.5svh);
+        left: var(--side);
+        opacity: calc(var(--in, 1) * (1 - var(--out, 0)));
+      }
+
+      .career-track {
+        display: flex;
+        width: max-content;
+        height: 100%;
+        will-change: transform;
+      }
+
+      .job {
+        min-width: 100vw;
+        grid-auto-flow: column;
+        grid-template-columns: max-content max-content;
+        align-items: center;
+        gap: clamp(3rem, 6vw, 7rem);
+        padding: 6.5rem 9vw 25svh 6vw;
+      }
+
+      .job-intro {
+        min-width: 34rem;
+      }
+
+      /* The name stretches as its panel arrives; an unseen copy holds the room. */
+      .job-name::before {
+        content: attr(data-text);
+        grid-area: 1 / 1;
+        font-stretch: 118%;
+        visibility: hidden;
+        white-space: nowrap;
+      }
+
+      .job-name > span {
+        grid-area: 1 / 1;
+        font-stretch: calc(62% + var(--in, 1) * 56%);
+        white-space: nowrap;
+      }
+
+      .job-highlights {
+        grid-auto-flow: column;
+        grid-template-rows: repeat(var(--rows), auto);
+        grid-auto-columns: 19rem;
+        align-content: center;
+        gap: 1.75rem 3rem;
+      }
     }
 
-    .shimmer {
-      animation: shimmer 2s linear infinite;
+    @media (max-height: 45rem) {
+      [data-motion="on"] .job {
+        padding-block: 5.5rem 23svh;
+      }
+
+      [data-motion="on"] .job-name {
+        font-size: clamp(2.75rem, 6vw, 5rem);
+      }
+
+      [data-motion="on"] .job-highlights {
+        grid-auto-columns: 23rem;
+        row-gap: 1rem;
+        font-size: 0.9375rem;
+      }
+    }
+  }
+
+  /* -------------------------------------------------------------- Projects */
+
+  .project-name {
+    font-size: clamp(3rem, 6.6vw, 6.25rem);
+    font-weight: 800;
+    line-height: 0.92;
+    letter-spacing: -0.03em;
+  }
+
+  /* ---------------------------------------------------------------- Skills */
+
+  .skill-stop {
+    display: grid;
+    gap: clamp(1.25rem, 3.6svh, 2.25rem);
+    max-width: 46rem;
+  }
+
+  .skill-stop dd {
+    text-wrap: balance;
+    font-size: clamp(1.375rem, 2.7vw, 2.375rem);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+
+  /* One stop at a time in the eye of the coil, flying from far away to past us. */
+  [data-motion="on"] {
+    .skill-stops {
+      display: grid;
+      height: 100%;
+      place-items: center;
+    }
+
+    .skill-stop {
+      grid-area: 1 / 1;
+      max-width: min(46rem, 78vw);
+      text-align: center;
+      opacity: calc(var(--in, 1) * (1 - var(--out, 0)) * (1 - var(--out, 0)));
+      scale: calc(0.25 + var(--in, 1) * 0.75 + var(--out, 0) * 2.4);
+      rotate: calc((1 - var(--in, 1)) * -24deg + var(--out, 0) * 18deg);
+    }
+  }
+
+  /* Still loading: only the first stop, not the four on top of each other. */
+  [data-motion="on"]:not([data-ready]) .skill-stop:not(:first-child) {
+    opacity: 0;
+  }
+
+  /* The narrowest phones: the coil is smaller too. */
+  @media (max-width: 22.49rem) {
+    [data-motion="on"] .skill-stop {
+      gap: 0.875rem;
+    }
+
+    [data-motion="on"] .skill-stop dd {
+      font-size: 1.125rem;
+    }
+  }
+
+  /* --------------------------------------------------------------- Contact */
+
+  .contact-title {
+    font-size: clamp(min(2.75rem, 12.4vw), 6.3vw, 6.25rem);
+    font-weight: 800;
+    line-height: 0.92;
+    letter-spacing: -0.035em;
+    white-space: nowrap;
+  }
+
+  /* Nothing else shows until the plug is in and the light comes on. */
+  [data-motion="on"] .contact-lit {
+    opacity: 0;
+    translate: 0 1.5rem;
+    transition:
+      opacity 0.3s,
+      translate 0.3s;
+  }
+
+  [data-motion="on"]:not([data-ready]) .contact-lit,
+  [data-motion="on"] [data-lit] .contact-lit,
+  [data-motion="on"] .contact-lit:focus-within {
+    opacity: 1;
+    translate: 0 0;
+    transition:
+      opacity 0.7s 0.35s,
+      translate 0.9s 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  [data-ready] [data-scene="contact"]:not([data-lit]) .contact-lit a {
+    pointer-events: none;
+  }
+
+  /* Phones on their side: two narrow columns between the header and the edge. */
+  @media (max-height: 35.99rem) and (min-aspect-ratio: 4/3) {
+    [data-motion="on"] {
+      .scene-title {
+        top: 3.25rem;
+      }
+
+      .split .scene-title {
+        display: none;
+      }
+
+      .split {
+        padding-top: 2.5rem;
+      }
+
+      .split .split-text {
+        width: 50%;
+      }
+
+      .split[data-side="right"] .split-text {
+        margin-left: 50%;
+      }
+
+      .project-name {
+        font-size: 2.25rem;
+      }
+
+      .contact-title {
+        font-size: 2.75rem;
+      }
+
+      .project-sector {
+        @media (max-height: 20rem) {
+          display: none;
+        }
+      }
+
+      /* The coil and the words inside it move down, away from the header. */
+      .skill-stops {
+        padding-top: 2.5rem;
+
+        @media (max-height: 20rem) {
+          padding-top: 3.5rem;
+        }
+      }
+
+      .skill-stop {
+        gap: 0.625rem;
+        max-width: 24rem;
+      }
+
+      .skill-stop dt {
+        font-size: 0.875rem;
+        line-height: 1.2;
+      }
+
+      .skill-stop dd {
+        font-size: 1.125rem;
+      }
+    }
+  }
+
+  /* -------------------------------------------------------- Header and menu */
+
+  .site-header {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem var(--side);
+    color: #fff;
+    mix-blend-mode: difference;
+    pointer-events: none;
+  }
+
+  .site-header > * {
+    pointer-events: auto;
+    transition:
+      opacity 0.3s,
+      visibility 0.3s;
+  }
+
+  .site-header [data-hidden="true"] {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .menu-button {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding-block: 0.5rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .menu-button-bars {
+    width: 1.375rem;
+    height: 0.875rem;
+    background: repeating-linear-gradient(
+      90deg,
+      #fff 0 0.1875rem,
+      transparent 0.1875rem 0.375rem
+    );
+    transition: height 0.2s;
+  }
+
+  .menu-button:hover .menu-button-bars {
+    height: 1.375rem;
+  }
+
+  .site-links {
+    display: none;
+  }
+
+  /*
+   * Where text scrolls under the header instead of standing still, the name
+   * steps aside and the button gets a solid background.
+   */
+  @media not ((min-width: 64rem) and (min-height: 36rem) and (orientation: landscape)) {
+    [data-motion="on"] .site-header[data-in-career] {
+      @apply header-over-text;
+    }
+  }
+
+  .menu {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    background: none;
+    color: #fff;
+    overflow: hidden;
+  }
+
+  .menu::backdrop {
+    background: none;
+  }
+
+  .menu-columns {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .menu-columns > a {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    align-items: center;
+    padding-inline: 1.25rem;
+    font-size: clamp(2.25rem, 11vw, 3.5rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    outline-offset: -8px;
+  }
+
+  .menu-columns > a:last-child {
+    padding-bottom: 3.5rem;
+  }
+
+  .menu-foot {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font-size: min(1em, 3.8vw);
+    white-space: nowrap;
+    padding: 0.75rem 1.25rem;
+    color: #fff;
+    mix-blend-mode: difference;
+  }
+
+  .menu-foot > * {
+    padding-block: 0.375rem;
+    cursor: pointer;
+  }
+
+  @media (min-width: 48rem), (min-width: 36rem) and (orientation: landscape) {
+    .menu-columns {
+      flex-direction: row;
+    }
+
+    .menu-columns > a {
+      justify-content: center;
+      padding: 1.5rem 0 5rem;
+      font-size: min(10.5vw, 13.5svh);
+      font-stretch: 78%;
+    }
+
+    .menu-columns > a:last-child {
+      padding-bottom: 5rem;
+    }
+
+    .menu-columns > a > span {
+      writing-mode: vertical-rl;
+      rotate: 180deg;
+    }
+
+    .menu-foot {
+      padding: 1rem 2rem;
+    }
+  }
+
+  [data-motion="on"] .menu-columns > a {
+    transition:
+      flex-grow 0.5s cubic-bezier(0.65, 0, 0.2, 1),
+      padding 0.5s,
+      font-stretch 0.5s cubic-bezier(0.65, 0, 0.2, 1);
+  }
+
+  [data-motion="on"] .menu-columns > a:is(:hover, :focus-visible) {
+    flex-grow: 1.9;
+    font-stretch: 96%;
+  }
+
+  [data-motion="on"] .menu[open] .menu-columns > a {
+    animation: column-drop 0.6s calc(var(--i) * 45ms)
+      cubic-bezier(0.2, 0.9, 0.2, 1) backwards;
+  }
+
+  [data-motion="on"] .menu[open] .menu-columns > a:nth-child(even) {
+    animation-name: column-climb;
+  }
+
+  /* The chosen column swallows the rest and becomes the screen. */
+  [data-motion="on"] .menu[data-choosing] .menu-columns > a {
+    flex-grow: 0;
+    padding-inline: 0;
+  }
+
+  [data-motion="on"] .menu[data-choosing] .menu-columns > a[data-chosen] {
+    flex-grow: 1;
+    font-stretch: 100%;
+  }
+
+  [data-motion="on"] .menu[data-choosing] .menu-foot {
+    opacity: 0;
+  }
+
+  /* On the way out the screen opens like a door. */
+  [data-motion="on"] .menu {
+    clip-path: inset(0 0 100% 0);
+    transition:
+      clip-path 0.55s cubic-bezier(0.65, 0, 0.2, 1),
+      display 0.55s allow-discrete,
+      overlay 0.55s allow-discrete;
+  }
+
+  [data-motion="on"] .menu[open] {
+    clip-path: inset(0);
+    transition: none;
+  }
+
+  /* ------------------------------------------------------------------ Lens */
+
+  .lens {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    width: 6.5rem;
+    height: 6.5rem;
+    border-radius: 50%;
+    background: #fff;
+    mix-blend-mode: difference;
+    pointer-events: none;
+    transform: scale(0);
+    will-change: transform;
+  }
+
+  /* ---------------------------------------------------- Without animations */
+
+  .still {
+    display: none;
+  }
+
+  [data-motion="off"] {
+    /* A bar that is always there, with every section at hand. */
+    .site-header {
+      height: 3.5rem;
+      padding-block: 0;
+      background: #0b0b14;
+      color: #f4f4eb;
+      mix-blend-mode: normal;
+      pointer-events: auto;
+    }
+
+    @media (min-width: 60rem) {
+      .menu-button {
+        display: none;
+      }
+
+      .site-links,
+      .site-links > nav {
+        display: flex;
+        gap: 2rem;
+        font-size: 0.9375rem;
+      }
+
+      .site-links > button {
+        padding-left: 2rem;
+        border-left: 1px solid rgb(255 255 255 / 0.25);
+        cursor: pointer;
+      }
+
+      .site-links :is(a, button):hover {
+        text-decoration: underline;
+        text-underline-offset: 0.3em;
+      }
+    }
+
+    .still {
+      display: block;
+      max-width: none;
+      height: auto;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    /* As big as in the 3D scene, whose screen is 100vw wide. */
+    .still:not(.still-name) {
+      width: calc(var(--share) * min(100vw, 100rem));
+    }
+
+    .stage {
+      --pad: 4.5rem;
+      min-height: 0;
+      padding: var(--pad) var(--side);
+      overflow: clip;
+    }
+
+    .scene-title {
+      position: static;
+      margin-bottom: 3rem;
+      font-size: clamp(2.5rem, 6vw, 5rem);
+      font-weight: 800;
+      line-height: 0.95;
+      letter-spacing: -0.03em;
+    }
+
+    /* Hero: the still lies exactly over the text of the name. */
+    [data-scene="hero"] > .stage {
+      min-height: min(100svh, 135vw);
+      padding-block: clamp(4.25rem, 14svh, 7rem) clamp(1.5rem, 8svh, 4.5rem);
+    }
+
+    /* The color of the sides of the letters, so no edge gives the text away. */
+    .hero-name {
+      color: #5660e8;
+    }
+
+    .still-name {
+      position: absolute;
+      top: calc(var(--name) * -0.1069);
+      left: calc(var(--name) * -0.0066);
+      width: calc(var(--name) * 7.8145);
     }
 
     .scroll-hint {
-      animation: bob 1.5s ease-in-out infinite alternate;
-      --bob: 10px;
+      display: none;
     }
 
-    .scroll-hint-dot {
-      animation: bob 1.5s ease-in-out infinite alternate;
-      --bob: 12px;
+    /* The cable of every figure comes in from the nearest side of the screen. */
+    .split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      align-items: center;
+      gap: 3rem;
     }
 
-    /* Bars grow while the chart scrolls in and are complete once all of it is visible. */
-    @supports (animation-timeline: view()) {
-      .gantt {
-        view-timeline: --gantt;
+    .still:is(.still-coil, .still-bubble, .still-cloche) {
+      justify-self: end;
+      margin-right: calc(-1 * var(--side));
+    }
+
+    .still-clock {
+      margin-left: calc(-1 * var(--side));
+    }
+
+    .still-socket {
+      align-self: end;
+      justify-self: end;
+      margin-bottom: calc(-1 * var(--pad));
+    }
+
+    .project-name {
+      font-size: clamp(2.5rem, 5vw, 4.5rem);
+    }
+
+    /* Career: one sheet of paper, a row for each job. */
+    .job {
+      padding: 2.5rem 0 4rem;
+      border-top: 2px solid currentColor;
+      background: none;
+      color: inherit;
+    }
+
+    .job:last-child {
+      padding-bottom: 0;
+    }
+
+    .job-name {
+      font-size: clamp(2rem, 3.4vw, 3rem);
+      line-height: 1;
+      text-transform: none;
+    }
+
+    .job-highlights {
+      align-content: start;
+      gap: 0 2.5rem;
+    }
+
+    .job-highlights > li {
+      padding-block: 0.875rem;
+      border-top: 1px solid rgb(from currentColor r g b / 0.25);
+    }
+
+    /* Skills: every group at once, in the color of the section. */
+    .skill-stops {
+      --ink: var(--fg);
+      display: grid;
+      gap: 0 2.5rem;
+    }
+
+    .skill-stop {
+      display: contents;
+    }
+
+    .skill-stop > div {
+      padding-block: 1.25rem 2rem;
+      border-top: 2px solid var(--ink);
+      color: var(--ink);
+    }
+
+    .skill-stop dd {
+      margin-top: 0.375rem;
+      font-size: 1.375rem;
+      line-height: 1.25;
+    }
+
+    @media not ((min-width: 64rem) or ((max-height: 35.99rem) and (min-aspect-ratio: 4/3))) {
+      .still:not(.still-name) {
+        width: calc(var(--share) * min(190vw, 70rem));
       }
 
-      .gantt-bar {
-        animation: gantt-grow linear both;
-        animation-timeline: --gantt;
-        animation-range: entry 25% entry 100%;
+      /* The figure goes first, as in the animated page. */
+      [data-scene="project"] .still {
+        order: -1;
+      }
+
+      [data-scene="project"] .scene-title {
+        order: -2;
+        margin-bottom: 0;
       }
     }
-  }
-}
 
-@keyframes fade-in {
-  from {
-    opacity: 0;
+    @media (min-width: 40rem) {
+      .job-highlights,
+      .skill-stops {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (min-width: 64rem),
+      (max-height: 35.99rem) and (min-aspect-ratio: 4/3) {
+      .split {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0 clamp(2rem, 5vw, 6rem);
+      }
+
+      .split > .scene-title {
+        grid-column: 1 / -1;
+      }
+
+      .split[data-side="right"] {
+        grid-template-columns: auto minmax(0, 1fr);
+      }
+
+      .split[data-side="right"] .still {
+        order: -1;
+      }
+    }
+
+    @media (min-width: 64rem) {
+      .stage {
+        --pad: 6rem;
+      }
+
+      .job {
+        grid-template-columns: 5fr 7fr;
+        gap: clamp(2rem, 6vw, 6rem);
+      }
+
+      .skill-stops {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
   }
 }
 
 @keyframes shimmer {
+  from {
+    background-position: 110% 0;
+  }
   to {
-    background-position: -200% 0;
+    background-position: -110% 0;
   }
 }
 
 @keyframes bob {
-  to {
-    transform: translateY(var(--bob));
+  50% {
+    translate: 0 0.875rem;
   }
 }
 
-@keyframes gantt-grow {
+@keyframes column-drop {
   from {
-    clip-path: inset(0 100% 0 0);
+    transform: translateY(-101%);
   }
-  to {
-    clip-path: inset(0 0 0 0);
+}
+
+@keyframes column-climb {
+  from {
+    transform: translateY(101%);
+  }
+}
+
+@media print {
+  .stage-canvas,
+  .lens,
+  .site-header {
+    display: none;
   }
 }

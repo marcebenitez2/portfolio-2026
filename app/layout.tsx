@@ -1,12 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Archivo } from "next/font/google";
 import { profile } from "@/lib/cv";
+import { themes } from "@/lib/palette";
+import { motionScript } from "@/lib/motion-script";
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
+const archivo = Archivo({
+  variable: "--font-archivo",
   subsets: ["latin"],
-  axes: ["opsz"],
+  axes: ["wdth"],
 });
 
 const title = `${profile.name}, ${profile.role}`;
@@ -30,8 +32,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#000000",
-  colorScheme: "dark",
+  themeColor: themes.night,
 };
 
 export default function RootLayout({
@@ -43,9 +44,15 @@ export default function RootLayout({
     <html
       lang="es-AR"
       data-scroll-behavior="smooth"
-      className={`${inter.variable} antialiased`}
+      className={`${archivo.variable} antialiased`}
+      // The script below turns motion on before React takes over.
+      data-motion="off"
+      suppressHydrationWarning
     >
-      <body>{children}</body>
+      <body>
+        <script dangerouslySetInnerHTML={{ __html: motionScript }} />
+        {children}
+      </body>
     </html>
   );
 }

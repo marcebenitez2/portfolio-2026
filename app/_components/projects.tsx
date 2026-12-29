@@ -1,135 +1,128 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { themed, type ThemeName } from "@/lib/palette";
+import { Letters } from "./letters";
+import { Still } from "./still";
 
 export function Projects() {
   return (
-    <section id="proyectos" className="relative bg-band">
-      <div aria-hidden="true" className="glow-line" />
-      <div className="section">
-        <h2 className="section-title">Proyectos en Lumarsoft</h2>
-        <p className="mt-4 max-w-[60ch] text-lg leading-relaxed text-muted">
-          Tres de los seis sistemas que tenemos en producción. Defino la
-          arquitectura y los desarrollo junto al equipo.
-        </p>
+    <>
+      <Project
+        id="proyectos"
+        theme="indigo"
+        still="bubble"
+        name="John Pellegrini"
+        sector="Seguros"
+        stack="NestJS, Next.js, MySQL, WhatsApp Cloud API, OpenAI"
+        title
+        detail={
+          <ol className="flex flex-wrap gap-x-3">
+            <li>Atiende,</li>
+            <li>cotiza,</li>
+            <li>deriva.</li>
+          </ol>
+        }
+      >
+        Web con cotizador online y un bot de WhatsApp con IA que atiende, cotiza
+        y deriva consultas las 24 horas, conectado a un panel de administración.
+      </Project>
 
-        <div className="mt-10 lg:mt-14">
-          <Project
-            name="John Pellegrini"
-            sector="Seguros"
-            stack="NestJS, Next.js, MySQL, WhatsApp Cloud API, OpenAI"
-            figure={<InsuranceBotFlow />}
-          >
-            Web con cotizador online y un bot de WhatsApp con IA que atiende,
-            cotiza y deriva consultas las 24 horas, conectado a un panel de
-            administración.
-          </Project>
+      <Project
+        theme="paper"
+        side="right"
+        still="clock"
+        name="UESEVI"
+        sector="Sindicato de seguridad privada"
+        stack="Next.js, Node.js, MySQL"
+        detail={
+          <p>
+            De más de 5 minutos en Excel{" "}
+            <span className="whitespace-nowrap">a segundos.</span>
+          </p>
+        }
+      >
+        Portal donde más de 150 empresas presentan sus declaraciones online.
+        Calcula importes, intereses y vencimientos.
+      </Project>
 
-          <Project
-            name="UESEVI"
-            sector="Sindicato de seguridad privada"
-            stack="Next.js, Node.js, MySQL"
-            figure={<FilingTimeComparison />}
-          >
-            Portal donde más de 150 empresas presentan sus declaraciones online.
-            Calcula importes, intereses y vencimientos.
-          </Project>
-
-          <Project
-            name="Heroica"
-            sector="Hospitalidad y gastronomía"
-            stack="Next.js, TypeScript, MySQL"
-            figure={<BackOfficeModules />}
-          >
-            Plataforma interna para la gestión administrativa y contable de
-            varias sucursales.
-          </Project>
-        </div>
-      </div>
-    </section>
+      <Project
+        theme="night"
+        still="cloche"
+        name="Heroica"
+        sector="Hospitalidad y gastronomía"
+        stack="Next.js, TypeScript, MySQL"
+        detail={
+          <p>Tesorería, RRHH, aprobación de pagos y reportes contables.</p>
+        }
+      >
+        Plataforma interna para la gestión administrativa y contable de varias
+        sucursales, con acceso 2FA y permisos por rol.
+      </Project>
+    </>
   );
 }
 
 function Project({
+  id,
+  theme,
+  side = "left",
+  still,
   name,
   sector,
   stack,
-  figure,
+  detail,
+  title = false,
   children,
 }: {
+  id?: string;
+  theme: ThemeName;
+  side?: "left" | "right";
+  still: "bubble" | "clock" | "cloche";
   name: string;
   sector: string;
   stack: string;
-  figure: ReactNode;
+  detail: ReactNode;
+  title?: boolean;
   children: ReactNode;
 }) {
   return (
-    <article className="grid gap-x-10 gap-y-8 border-t border-line py-10 lg:grid-cols-12 lg:items-center lg:py-12">
-      <div className="lg:col-span-6">
-        <h3 className="text-3xl font-semibold leading-tight tracking-[-0.02em]">
-          {name}
-        </h3>
-        <p className="text-muted">{sector}</p>
-        <p className="mt-4 max-w-[52ch] text-lg leading-relaxed">{children}</p>
-        <p className="mt-4 text-muted">{stack}</p>
-      </div>
-      <div className="lg:col-span-6">{figure}</div>
-    </article>
-  );
-}
-
-const cell = "rounded-[3px] bg-band-cell px-4 py-3.5 font-medium";
-
-function InsuranceBotFlow() {
-  return (
-    <div>
-      <p className="mb-2 text-muted">Bot de WhatsApp, 24/7</p>
-      <ol className="grid grid-cols-3 gap-2">
-        {["Atiende", "Cotiza", "Deriva"].map((step) => (
-          <li key={step} className={cell}>
-            {step}
-          </li>
-        ))}
-      </ol>
-      <p className="mt-2 rounded-[3px] bg-ink px-4 py-3.5 font-semibold text-ground">
-        Panel de administración
-      </p>
-    </div>
-  );
-}
-
-function FilingTimeComparison() {
-  return (
-    <dl>
-      <dt className="text-muted">Antes, en Excel</dt>
-      <dd className="mt-2 rounded-[3px] bg-band-cell px-4 py-3.5 font-medium">
-        Más de 5 minutos por trámite
-      </dd>
-      <dt className="mt-5 text-muted">Ahora, en el portal</dt>
-      <dd className="mt-2 flex items-center gap-3 font-semibold">
-        <span
-          aria-hidden="true"
-          className="h-[3.25rem] w-3 rounded-[3px] bg-ink"
-        />
-        Segundos
-      </dd>
-    </dl>
-  );
-}
-
-function BackOfficeModules() {
-  return (
-    <div>
-      <ul className="grid grid-cols-2 gap-2">
-        {["Tesorería", "RRHH", "Aprobación de pagos", "Reportes contables"].map(
-          (module) => (
-            <li key={module} className={cell}>
-              {module}
-            </li>
-          ),
+    <section
+      data-scene="project"
+      className="scene"
+      {...themed(theme, { "--length": 2.3 } as CSSProperties)}
+    >
+      <span
+        id={id}
+        data-rest
+        className="rest"
+        style={{ "--rest": 0.5 } as CSSProperties}
+      />
+      <div data-stage className="stage split" data-side={side}>
+        {title && (
+          <h2 data-in="0,0.2" data-out="-0.26,-0.08" className="fx scene-title">
+            Proyectos en Lumarsoft
+          </h2>
         )}
-      </ul>
-      <p className="mt-2 rounded-[3px] bg-ink px-4 py-3.5 font-semibold text-ground">
-        Acceso con 2FA y permisos por rol
-      </p>
-    </div>
+        <article className="split-text">
+          <h3
+            data-in="0.02,0.42"
+            data-out="-0.3,-0.04"
+            className="project-name"
+          >
+            <Letters text={name} />
+          </h3>
+          <div data-in="0.18,0.45" data-out="-0.28,-0.08" className="fx fx-rise">
+            <p className="project-sector soft mt-4 animated:short:mt-2">{sector}</p>
+            <p className="mt-5 max-w-[34rem] text-pretty text-lg leading-relaxed animated:short:mt-2.5 animated:short:text-[0.9375rem] animated:short:leading-[1.45]">
+              {children}
+            </p>
+            <div className="mt-5 max-w-[30rem] text-balance animated:short:mt-3 animated:short:text-xl text-[clamp(1.375rem,2.1vw,1.875rem)] font-semibold leading-tight tracking-[-0.015em]">
+              {detail}
+            </div>
+            <p className="soft mt-5 animated:short:mt-2.5 animated:short:text-[0.9375rem]">{stack}</p>
+          </div>
+        </article>
+        <Still of={still} />
+      </div>
+    </section>
   );
 }

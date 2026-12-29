@@ -1,41 +1,46 @@
 import { profile } from "@/lib/cv";
-import { Sparkles } from "./sparkles";
+import { themed } from "@/lib/palette";
+import { Still } from "./still";
+
+const [firstName, lastName] = profile.name.split(" ");
 
 export function Hero() {
   return (
     <section
-      id="inicio"
-      className="relative flex h-svh min-h-[36rem] flex-col items-center justify-center overflow-hidden px-5 text-center"
+      data-scene="hero"
+      className="scene"
+      {...themed("night", { "--length": 2.5 } as React.CSSProperties)}
     >
-      <h1 className="text-[clamp(3.75rem,10vw,8rem)] font-extrabold uppercase leading-none tracking-[-0.035em]">
-        {profile.name}
-      </h1>
-      <p className="mt-3 text-[clamp(1.625rem,3.8vw,3rem)] font-light leading-none tracking-[-0.01em] sm:mt-1">
-        {profile.role}
-      </p>
-
-      <div className="relative mt-2 h-40 w-[40rem] max-w-full">
-        <div aria-hidden="true" className="glow-line" />
-        <Sparkles className="sparkles-fade" />
+      <span id="inicio" data-rest className="rest" />
+      <div data-stage className="stage flex items-center justify-center">
+        <div className="hero-block">
+          <div className="relative">
+            <h1 data-name className="hero-name">
+              <span>{firstName}</span> <span>{lastName}</span>
+            </h1>
+            <Still of="name" />
+          </div>
+          <div
+            data-out="0.05,0.4"
+            className="fx mt-[clamp(2.5rem,8svh,5rem)] flex flex-wrap items-center justify-between gap-x-10 gap-y-6"
+          >
+            <p className="text-[clamp(1.5rem,3.4vw,2.75rem)] font-light leading-none tracking-[-0.01em]">
+              {profile.role}
+            </p>
+            <a href={profile.cvPath} download className="shimmer">
+              Descargar CV
+            </a>
+          </div>
+        </div>
+        <a
+          href="#perfil"
+          aria-label="Bajar al contenido"
+          data-out="0,0.2"
+          className="fx scroll-hint"
+        >
+          <span />
+        </a>
       </div>
-
-      <a
-        href={profile.cvPath}
-        download
-        className="shimmer inline-flex h-12 items-center rounded-md border border-line px-6 font-medium text-muted transition-colors hover:text-ink md:mt-20"
-      >
-        Descargar CV
-      </a>
-
-      <a
-        href="#perfil"
-        aria-label="Bajar al contenido"
-        className="absolute bottom-8 left-1/2 -translate-x-1/2"
-      >
-        <span className="scroll-hint flex h-10 w-6 justify-center rounded-full border-2 border-ink p-1">
-          <span className="scroll-hint-dot size-2 rounded-full bg-ink" />
-        </span>
-      </a>
     </section>
   );
 }
